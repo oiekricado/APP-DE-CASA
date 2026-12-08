@@ -95,7 +95,7 @@ async function chat(messages: ChatMessage[], options: ChatOptions = {}): Promise
         model: env.ai.model,
         messages,
         temperature: options.temperature ?? 0.2,
-        max_tokens: options.maxTokens ?? 3000,
+        max_tokens: options.maxTokens ?? 8192,
       }),
     });
 
@@ -198,7 +198,7 @@ export async function analyzeReceipt(imageDataUrl: string): Promise<ReceiptDraft
         ],
       },
     ],
-    { temperature: 0.1, maxTokens: 3500 },
+    { temperature: 0.1, maxTokens: 8192 },
   );
 
   const parsed = extractJson<Partial<ReceiptDraft>>(raw);
@@ -295,7 +295,7 @@ export async function generateRecipes(pantry: { name: string; quantity: number; 
           .join('\n')}\n\nGenera las recetas.`,
       },
     ],
-    { temperature: 0.7, maxTokens: 4000 },
+    { temperature: 0.7, maxTokens: 8192 },
   );
 
   const parsed = extractJson<{ recipes?: Recipe[] }>(raw);
@@ -349,7 +349,7 @@ export async function generateSavings(context: unknown): Promise<SavingsAnalysis
         content: `Datos del hogar (JSON):\n${JSON.stringify(context)}\n\nGenera el análisis.`,
       },
     ],
-    { temperature: 0.5, maxTokens: 2500 },
+    { temperature: 0.5, maxTokens: 6000 },
   );
 
   const parsed = extractJson<Partial<SavingsAnalysis>>(raw);

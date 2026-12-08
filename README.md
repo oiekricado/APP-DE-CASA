@@ -94,10 +94,12 @@ La app habla el formato **OpenAI Chat Completions** con imágenes (`image_url` e
 ```env
 AI_PROVIDER=gemini
 AI_API_KEY=AIza...
-AI_MODEL=gemini-2.5-flash
+AI_MODEL=gemini-3.5-flash-lite
 ```
 
 La app usa `https://generativelanguage.googleapis.com/v1beta/openai` automáticamente.
+
+`gemini-3.5-flash-lite` es rápido (~2-5 s por ticket) y suficiente para tickets legibles. Si una foto sale difícil, `gemini-3.5-flash` es más preciso pero tarda alrededor de un minuto. Los nombres de modelos cambian con el tiempo: si la API responde que un modelo ya no está disponible, consulta la lista de tu cuenta y ajusta `AI_MODEL`.
 
 ### OpenAI
 
@@ -218,6 +220,7 @@ web/src/
 | --- | --- |
 | “La IA no está configurada” | Falta `AI_API_KEY` o el contenedor no se reinició tras agregarla. |
 | La IA rechaza la clave | Clave incorrecta o proveedor sin saldo/capa gratuita. Revisa `AI_PROVIDER`. |
+| “Model not found” o “no longer available” | Cambia `AI_MODEL` por un modelo vigente de tu cuenta (por ejemplo `gemini-3.5-flash-lite`). |
 | El ticket sale incompleto | Foto borrosa o con sombras. Toma la foto completa y con buena luz; revisa siempre el borrador. |
 | No puedo entrar | El email/contraseña se define en variables; al cambiarlas, reinicia el contenedor. |
 | Se perdieron datos al actualizar | Falta el volumen persistente en `/app/data`. |

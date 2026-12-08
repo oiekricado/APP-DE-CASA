@@ -19,7 +19,7 @@ export type AiProvider = 'gemini' | 'openai' | 'opencode' | 'custom';
 const providerDefaults: Record<AiProvider, { baseUrl: string; model: string }> = {
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
   },
   openai: {
     baseUrl: 'https://api.openai.com/v1',

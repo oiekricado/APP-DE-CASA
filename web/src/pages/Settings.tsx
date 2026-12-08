@@ -238,7 +238,7 @@ export default function SettingsPage() {
             <pre className="mt-2 overflow-x-auto rounded-xl bg-ink px-3 py-2.5 text-[10.5px] leading-relaxed text-cream-100">
 {`AI_PROVIDER=gemini
 AI_API_KEY=tu_clave
-AI_MODEL=gemini-2.5-flash`}
+AI_MODEL=gemini-3.5-flash-lite`}
             </pre>
             <p className="mt-2 text-[10.5px] leading-relaxed text-muted/80">
               Gemini tiene capa gratuita en Google AI Studio. También funciona OpenAI, OpenCode Go o
