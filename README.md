@@ -1,0 +1,208 @@
+# casa.
+
+App web privada para llevar las compras, la despensa, las recetas y el ahorro de una pareja. Pensada para dos personas, para usarse desde el celular en la cocina o el súper, y para autoalojarse en **Coolify**.
+
+- **Compras a mano o con foto al ticket** (IA de visión que lee la tienda, fecha, total y productos).
+- **Despensa viva**: cada compra suma existencias; puedes ajustar cuando cocinas.
+- **Panel del mes**: gasto, presupuesto, categorías, tiendas y últimas compras.
+- **Recetas con lo que ya hay** en la despensa, con lista de lo que falta.
+- **Estadísticas**: gasto mes a mes, precios que suben/bajan, productos que más pesan.
+- **Ahorro**: reglas automáticas (aumentos de precio, tienda más barata, compras hormiga, presupuesto) + análisis con IA.
+- **Diseño mobile-first** con captura rápida, autocompletado de productos y borrador automático.
+
+## Stack
+
+- **Frontend:** React 18 + Vite + TypeScript + Tailwind CSS + Recharts.
+- **Backend:** Node.js + Express + SQLite (better-sqlite3), sesiones con cookie httpOnly.
+- **IA:** cualquier endpoint compatible con OpenAI (Gemini, OpenAI, OpenCode Go, custom).
+- **Datos:** un solo archivo SQLite + fotos de tickets, todo dentro de `DATA_DIR`.
+
+No necesita base de datos externa ni servicios de terceros. Todo vive en tu servidor.
+
+---
+
+## Empezar en local
+
+Requisitos: Node.js 20 (recomendado; mínimo 18.16) y npm.
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+- App: http://localhost:5173
+- API: http://localhost:8787/api
+
+En `.env` define los dos usuarios. Al arrancar se crean o actualizan:
+
+```env
+USER1_NAME=Alex
+USER1_EMAIL=alex@casa.local
+USER1_PASSWORD=changeme123
+
+USER2_NAME=Sam
+USER2_EMAIL=sam@casa.local
+USER2_PASSWORD=changeme123
+```
+
+> Si no defines usuarios, se crea uno temporal `casa@casa.local` / `casa1234`. Cámbialo antes de publicar.
+
+### Variables de entorno
+
+| Variable | Obligatoria | Descripción |
+| --- | --- | --- |
+| `PORT` | No | Puerto del servidor (8787 por defecto). |
+| `DATA_DIR` | No | Carpeta de datos (SQLite + fotos). En producción: `/app/data`. |
+| `USER1_*`, `USER2_*` | Sí | Nombre, email y contraseña de cada cuenta. |
+| `AI_PROVIDER` | No | `gemini` (por defecto), `openai`, `opencode` o `custom`. |
+| `AI_API_KEY` | Para IA | Clave del proveedor. Sin ella la app funciona, pero sin tickets/recetas/análisis IA. |
+| `AI_MODEL` | No | Modelo a usar. Tiene valores por defecto por proveedor. |
+| `AI_BASE_URL` | No | URL base compatible OpenAI (sin `/chat/completions`). |
+| `CURRENCY` | No | Moneda (MXN). |
+| `MONTHLY_BUDGET` | No | Presupuesto inicial; luego se cambia desde Ajustes. |
+
+---
+
+## Configurar la IA
+
+La app habla el formato **OpenAI Chat Completions** con imágenes (`image_url` en base64) y pide JSON. Solo cambias proveedor/clave/modelo.
+
+### Opción recomendada: Google Gemini (capa gratuita)
+
+1. Entra a [Google AI Studio](https://aistudio.google.com/apikey) y crea una API key.
+2. En `.env` / Coolify:
+
+```env
+AI_PROVIDER=gemini
+AI_API_KEY=AIza...
+AI_MODEL=gemini-2.5-flash
+```
+
+La app usa `https://generativelanguage.googleapis.com/v1beta/openai` automáticamente.
+
+### OpenAI
+
+```env
+AI_PROVIDER=openai
+AI_API_KEY=sk-...
+AI_MODEL=gpt-4o-mini
+```
+
+### OpenCode Go / Console
+
+Tu suscripción de OpenCode Go **sí sirve**: expone una API compatible con OpenAI.
+
+```env
+AI_PROVIDER=opencode
+AI_API_KEY=oc_sk_...
+AI_MODEL=gemini-4-argon
+```
+
+La app usa `https://opencode.ai/inference/go/openai/v1` y manda el header `x-opencode-session`, que Go requiere. Ten en cuenta que Go está pensado para agentes de código, con límites de uso; para una app doméstica que lee tickets todos los días, Gemini gratis o una clave de OpenAI suelen ser más predecibles. Puedes cambiar de proveedor cuando quieras sin tocar datos. Si tu plan no incluye ese modelo, elige otro con visión de la lista de Go (por ejemplo `claude-haiku-5-5`).
+
+### Cualquier otro endpoint compatible
+
+```env
+AI_PROVIDER=custom
+AI_BASE_URL=https://mi-proxy/v1
+AI_API_KEY=...
+AI_MODEL=mi-modelo-con-vision
+```
+
+> La IA necesita **visión** para leer tickets. Para recetas y análisis de ahorro basta texto.
+
+### Costo aproximado
+
+- **Gemini Flash (gratis):** capa gratuita suficiente para un hogar (con límites diarios).
+- **OpenAI `gpt-4o-mini`:** ~$0.01 USD por ticket; recetas/ahorros cuestan centavos.
+- **OpenCode Go:** incluido en la suscripción, sujeto a sus límites mensuales.
+
+---
+
+## Desplegar en Coolify
+
+1. Sube este repo a GitHub/GitLab (o usa el repositorio local con el recurso "Dockerfile").
+2. En Coolify: **New Resource → Application → Dockerfile**.
+3. Configura:
+   - **Port:** `8787`
+   - **Health check path:** `/api/health`
+   - **Persistent storage:** volumen en `/app/data` (obligatorio: base de datos y fotos).
+4. Agrega las variables de entorno (como mínimo los dos usuarios y, si quieres IA, `AI_API_KEY`).
+5. Asigna un dominio y activa HTTPS.
+6. Deploy.
+
+El `Dockerfile` compila frontend y backend en una sola imagen; al iniciar, el servidor sirve la app y la API en el mismo puerto.
+
+### Backup
+
+Todo está en el volumen `/app/data`:
+
+```
+data/
+  casa.db          ← compras, productos, despensa, recetas, ajustes
+  tickets/         ← fotos de tickets
+```
+
+- Usa los backups de volúmenes de Coolify, o copia esa carpeta periódicamente.
+- Desde **Ajustes → Descargar todo en CSV** puedes exportar el detalle para Excel/Sheets.
+
+### Actualizar
+
+`git pull` + redeploy en Coolify. El esquema se crea/actualiza al arrancar y los datos del volumen se conservan.
+
+---
+
+## Cómo se usa
+
+1. **Primera compra:** botón `+` → *Escanear ticket* o *A mano*.
+2. **Ticket con IA:** toma la foto; se comprime en el navegador, se manda a tu servidor, la IA devuelve el borrador y tú lo revisas antes de guardar.
+3. **Despensa:** se llena sola con cada compra. Usa `−` cuando cocines y `+` si compras suelto.
+4. **Recetas:** con la despensa actual, genera 4 recetas y marca lo que falta.
+5. **Ahorro:** revisa hallazgos automáticos y pide el análisis con IA una vez al mes.
+6. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.
+
+### Detalles útiles
+
+- Cada producto se normaliza (minúsculas, sin acentos ni marcas de cantidad) para agrupar historial y comparar precios entre tiendas.
+- Los precios se comparan por **precio unitario** (`total / cantidad`), así que capturar bien cantidad y unidad mejora las recomendaciones.
+- Los borradores del formulario se guardan en el navegador: si se cierra la app, no se pierde la captura.
+- El ticket original queda adjunto a la compra y se puede abrir en grande.
+
+## Privacidad
+
+- Usuarios, compras, fotos y recetas viven en **tu** servidor.
+- Las fotos de tickets se envían al proveedor de IA solo en el momento de leerlas; no se envían a ningún otro servicio.
+- Si te importa la retención, usa un proveedor con política zero-retention o un modelo local con API compatible (por ejemplo, un servidor con visión propio vía `AI_PROVIDER=custom`).
+
+## Estructura
+
+```
+server/src/
+  index.ts          arranque, rutas, estáticos
+  db.ts             esquema SQLite + despensa
+  auth.ts           sesiones, login, rate limit
+  ai.ts             prompts, visión, recetas, ahorro
+  analytics.ts      consultas y agregados
+  insights.ts       reglas de ahorro
+  routes/           auth, compras, despensa, IA, recetas, stats, ajustes
+web/src/
+  pages/            Inicio, Nueva compra, Compras, Despensa, Recetas, Stats, Ahorro, Ajustes
+  components/       layout, UI, selector de mes
+  lib/              API, tipos, formato, auth, compresión de imágenes
+```
+
+## Problemas comunes
+
+| Síntoma | Causa / solución |
+| --- | --- |
+| “La IA no está configurada” | Falta `AI_API_KEY` o el contenedor no se reinició tras agregarla. |
+| La IA rechaza la clave | Clave incorrecta o proveedor sin saldo/capa gratuita. Revisa `AI_PROVIDER`. |
+| El ticket sale incompleto | Foto borrosa o con sombras. Toma la foto completa y con buena luz; revisa siempre el borrador. |
+| No puedo entrar | El email/contraseña se define en variables; al cambiarlas, reinicia el contenedor. |
+| Se perdieron datos al actualizar | Falta el volumen persistente en `/app/data`. |
+| Recetas repetidas | Se cachean mientras la despensa no cambie; usa “Generar otras” para forzar. |
+
+---
+
+Hecho para usarse en pareja. Si algo se puede capturar en 10 segundos, se captura.
