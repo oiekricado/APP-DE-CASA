@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import fs from 'node:fs';
 import path from 'node:path';
 import { env } from './env';
-import './db';
+import { db } from './db';
 import { authRouter } from './routes/auth';
 import { purchasesRouter, ticketsRouter } from './routes/purchases';
 import { inventoryRouter } from './routes/inventory';
@@ -67,6 +67,10 @@ app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
     res.status(400).json({ error: 'El contenido enviado no es JSON válido.', code: 'bad_json' });
     return;
   }
+  if ((error as { type?: string }).type === 'entity.too.large') {
+    res.status(413).json({ error: 'La foto o el contenido es demasiado grande.', code: 'too_large' });
+    return;
+  }
   console.error('[casa] error inesperado', error);
   res.status(500).json({ error: 'Algo salió mal. Intenta de nuevo.', code: 'internal' });
 });
@@ -74,6 +78,16 @@ app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
 process.on('unhandledRejection', (reason) => {
   console.error('[casa] promesa rechazada sin manejar (la app sigue viva):', reason);
 });
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    try {
+      db.close();
+    } finally {
+      process.exit(0);
+    }
+  });
+}
 
 app.listen(env.port, '0.0.0.0', () => {  console.log(`[casa] escuchando en http://localhost:${env.port}`);
   console.log(`[casa] datos en ${env.dataDir}`);

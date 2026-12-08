@@ -34,7 +34,8 @@ authRouter.post('/login', (req, res) => {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.isProd,
+    // Con HTTPS (Coolify/Traefik) la cookie se marca Secure; en HTTP local sigue funcionando.
+    secure: req.secure,
     maxAge: env.sessionDays * 86_400_000,
     path: '/',
   });

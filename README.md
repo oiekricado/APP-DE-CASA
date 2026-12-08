@@ -132,6 +132,8 @@ AI_MODEL=mi-modelo-con-vision
 5. Asigna un dominio y activa HTTPS.
 6. Deploy.
 
+> La cookie de sesión se marca `Secure` automáticamente cuando el proxy envía `X-Forwarded-Proto: https`. Usa siempre el dominio con HTTPS; si entras por IP sin TLS, la sesión sigue funcionando pero sin esa marca.
+
 El `Dockerfile` compila frontend y backend en una sola imagen; al iniciar, el servidor sirve la app y la API en el mismo puerto.
 
 ### Backup
