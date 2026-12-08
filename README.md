@@ -34,6 +34,24 @@ npm run dev
 - App: http://localhost:5173
 - API: http://localhost:8787/api
 
+### Acceso directo en Windows
+
+En el escritorio ya hay un acceso llamado **Casa**. Al abrirlo:
+
+- Si el servidor no está corriendo, lo levanta en segundo plano.
+- Espera a que responda la app.
+- La abre en una ventana tipo aplicación (Edge). Si no hay Edge, usa el navegador por defecto.
+
+Archivos que lo hacen posible: `Iniciar Casa.vbs`, `scripts/launch-casa.ps1` y el icono `web/public/casa.ico`.
+
+Si mueves la carpeta del proyecto o lo clonas en otra PC, recrea el acceso con:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\crear-acceso.ps1
+```
+
+> El launcher abre una ventana nueva cada vez que haces doble clic si la app ya estaba abierta. Es normal: no duplica servidores, solo la ventana.
+
 En `.env` define los dos usuarios. Al arrancar se crean o actualizan:
 
 ```env
