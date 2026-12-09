@@ -11,6 +11,9 @@ import { recipesRouter } from './routes/recipes';
 import { aiRouter } from './routes/ai';
 import { statsRouter } from './routes/stats';
 import { settingsRouter } from './routes/settings';
+import { personalRouter } from './routes/personal';
+import { servicesRouter } from './routes/services';
+import { goalsRouter } from './routes/goals';
 import { HttpError } from './util';
 
 const app = express();
@@ -39,6 +42,9 @@ app.use('/api/inventory', inventoryRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/recipes', recipesRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/personal', personalRouter);
+app.use('/api/services', servicesRouter);
+app.use('/api/goals', goalsRouter);
 app.use('/api', statsRouter);
 
 app.use('/api', (req, res) => {

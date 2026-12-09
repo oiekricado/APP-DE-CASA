@@ -102,12 +102,82 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS personal_expenses (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  amount REAL NOT NULL,
+  category TEXT NOT NULL DEFAULT 'otros',
+  spent_at TEXT NOT NULL,
+  payment_method TEXT NOT NULL DEFAULT 'efectivo',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS goals (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  emoji TEXT NOT NULL DEFAULT '✈️',
+  target_amount REAL NOT NULL,
+  target_date TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS goal_contributions (
+  id TEXT PRIMARY KEY,
+  goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  amount REAL NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  contributed_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS goal_plans (
+  id TEXT PRIMARY KEY,
+  goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+  payload TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS services (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'otro',
+  provider TEXT NOT NULL DEFAULT '',
+  expected_amount REAL NOT NULL DEFAULT 0,
+  due_day INTEGER NOT NULL DEFAULT 1,
+  active INTEGER NOT NULL DEFAULT 1,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS service_payments (
+  id TEXT PRIMARY KEY,
+  service_id TEXT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+  period TEXT NOT NULL,
+  amount REAL NOT NULL,
+  due_date TEXT NOT NULL,
+  paid_at TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_purchases_date ON purchases(purchased_at);
 CREATE INDEX IF NOT EXISTS idx_purchases_store ON purchases(store);
 CREATE INDEX IF NOT EXISTS idx_items_purchase ON items(purchase_id);
 CREATE INDEX IF NOT EXISTS idx_items_normalized ON items(normalized);
 CREATE INDEX IF NOT EXISTS idx_inventory_category ON inventory(category);
 CREATE INDEX IF NOT EXISTS idx_sessions_hash ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_personal_date ON personal_expenses(spent_at);
+CREATE INDEX IF NOT EXISTS idx_personal_user ON personal_expenses(user_id);
+CREATE INDEX IF NOT EXISTS idx_contributions_goal ON goal_contributions(goal_id);
+CREATE INDEX IF NOT EXISTS idx_goal_plans_goal ON goal_plans(goal_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_service_payment_period ON service_payments(service_id, period);
 `;
 
 export const db = new Database(env.dbPath);

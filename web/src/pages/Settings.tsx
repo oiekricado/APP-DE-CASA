@@ -275,7 +275,7 @@ AI_MODEL=gemini-3.5-flash-lite`}
 
           <a href="/api/settings/export.csv" className="mt-3 block">
             <Button variant="secondary" className="w-full">
-              <Download className="h-4 w-4" /> Descargar todo en CSV
+              <Download className="h-4 w-4" /> Descargar compras en CSV
             </Button>
           </a>
 

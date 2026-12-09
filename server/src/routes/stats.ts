@@ -22,6 +22,7 @@ import {
   today,
 } from '../analytics';
 import { generateSavings } from '../ai';
+import { getGoals, personalSummary, serviceMonth } from '../finance';
 import {
   currentMonth,
   monthLabel,
@@ -66,6 +67,16 @@ statsRouter.get('/dashboard', requireAuth, (req, res) => {
     items_count: number;
   }[];
 
+  const personal = personalSummary(month);
+  const services = serviceMonth(month);
+  const goals = getGoals();
+  const activeGoals = goals.filter((goal) => goal.status !== 'achieved');
+  const goalPreview =
+    [...activeGoals].sort((a, b) => {
+      const order = { overdue: 0, active: 1, achieved: 2 } as const;
+      return order[a.status] - order[b.status] || a.targetDate.localeCompare(b.targetDate);
+    })[0] ?? null;
+
   res.json({
     month,
     monthLabel: monthLabel(month),
@@ -99,6 +110,34 @@ statsRouter.get('/dashboard', requireAuth, (req, res) => {
     pantry: inventorySnapshot(),
     categoryComparison: categoryComparison(month),
     series: monthlySeries(6),
+    personal: {
+      total: personal.total,
+      count: personal.count,
+      byUser: personal.byUser,
+    },
+    services: {
+      total: services.totals.total,
+      paid: services.totals.paid,
+      pending: services.totals.pending,
+      pendingCount: services.totals.pendingCount,
+      overdueCount: services.totals.overdueCount,
+      next: services.next
+        ? {
+            id: services.next.id,
+            name: services.next.name,
+            amount: services.next.amount,
+            dueDate: services.next.dueDate,
+            status: services.next.status,
+          }
+        : null,
+    },
+    goals: {
+      count: goals.length,
+      activeCount: activeGoals.length,
+      totalSaved: round2(goals.reduce((sum, goal) => sum + goal.savedAmount, 0)),
+      totalTarget: round2(goals.reduce((sum, goal) => sum + goal.targetAmount, 0)),
+      next: goalPreview,
+    },
   });
 });
 

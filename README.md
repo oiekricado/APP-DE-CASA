@@ -6,6 +6,9 @@ App web privada para llevar las compras, la despensa, las recetas y el ahorro de
 - **Despensa viva**: cada compra suma existencias; puedes ajustar cuando cocinas.
 - **Panel del mes**: gasto, presupuesto, categorías, tiendas y últimas compras.
 - **Recetas con lo que ya hay** en la despensa, con lista de lo que falta.
+- **Gastos personales**: lo que cada uno gasta por su cuenta, separado del súper.
+- **Servicios**: agua, luz, internet y otros pagos recurrentes, con vencimientos e historial.
+- **Metas de ahorro con IA**: ahorro para un viaje o un colchón, con un plan que analiza sus gastos reales.
 - **Estadísticas**: gasto mes a mes, precios que suben/bajan, productos que más pesan.
 - **Ahorro**: reglas automáticas (aumentos de precio, tienda más barata, compras hormiga, presupuesto) + análisis con IA.
 - **Diseño mobile-first** con captura rápida, autocompletado de productos y borrador automático.
@@ -182,7 +185,28 @@ data/
 3. **Despensa:** se llena sola con cada compra. Usa `−` cuando cocines y `+` si compras suelto.
 4. **Recetas:** con la despensa actual, genera 4 recetas y marca lo que falta.
 5. **Ahorro:** revisa hallazgos automáticos y pide el análisis con IA una vez al mes.
-6. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.
+6. **Gastos personales:** registra café, transporte, ropa o suscripciones de cada uno. No entran a la despensa, pero sí al plan de las metas.
+7. **Servicios:** agrega luz, agua, internet o renta con su día de pago. Marca “Pagar” cada mes y la app lleva historial y vencidos.
+8. **Metas:** crea un viaje o un colchón, registra aportes y genera un plan con IA que analiza compras, gastos personales y servicios.
+9. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.
+
+### Metas de ahorro con IA
+
+El plan de una meta usa datos reales: promedio de gasto del hogar por categoría, gastos personales por categoría, servicios, presupuesto, compras pequeñas y productos que subieron de precio.
+
+Devuelve:
+
+- Cuánto apartar al mes y a la semana.
+- Si la meta es alcanzable o necesita ajustes.
+- Recortes por categoría (gasto actual → sugerido).
+- Acciones concretas con productos o tiendas que aparecen en sus tickets.
+- Un camino mes a mes con el ahorro acumulado.
+
+El plan se guarda en la meta y se puede regenerar cuando cambien sus gastos. Si la IA no está configurada, los aportes y el progreso siguen funcionando.
+
+### En el celular
+
+La barra inferior muestra **Inicio · Compras · + · Despensa · Más**. En **Más** están Recetas, Gastos personales, Servicios, Metas, Estadísticas, Ahorro y Ajustes. En escritorio todo está en la barra lateral.
 
 ### Detalles útiles
 
@@ -195,6 +219,7 @@ data/
 
 - Usuarios, compras, fotos y recetas viven en **tu** servidor.
 - Las fotos de tickets se envían al proveedor de IA solo en el momento de leerlas; no se envían a ningún otro servicio.
+- Los planes de metas y el análisis de ahorro envían solo **datos agregados** de gastos (categorías, promedios, nombres de productos), nunca fotos ni datos de contacto.
 - Si te importa la retención, usa un proveedor con política zero-retention o un modelo local con API compatible (por ejemplo, un servidor con visión propio vía `AI_PROVIDER=custom`).
 
 ## Estructura
@@ -204,12 +229,15 @@ server/src/
   index.ts          arranque, rutas, estáticos
   db.ts             esquema SQLite + despensa
   auth.ts           sesiones, login, rate limit
-  ai.ts             prompts, visión, recetas, ahorro
-  analytics.ts      consultas y agregados
+  ai.ts             prompts, visión, recetas, ahorro, planes de metas
+  analytics.ts      consultas y agregados de compras
+  finance.ts        gastos personales, servicios, metas y su resumen
   insights.ts       reglas de ahorro
-  routes/           auth, compras, despensa, IA, recetas, stats, ajustes
+  routes/           auth, compras, despensa, IA, recetas, stats, ajustes,
+                    personal, servicios, metas
 web/src/
-  pages/            Inicio, Nueva compra, Compras, Despensa, Recetas, Stats, Ahorro, Ajustes
+  pages/            Inicio, Nueva compra, Compras, Despensa, Recetas, Personal,
+                    Servicios, Metas, Stats, Ahorro, Ajustes, Más
   components/       layout, UI, selector de mes
   lib/              API, tipos, formato, auth, compresión de imágenes
 ```
@@ -225,6 +253,9 @@ web/src/
 | No puedo entrar | El email/contraseña se define en variables; al cambiarlas, reinicia el contenedor. |
 | Se perdieron datos al actualizar | Falta el volumen persistente en `/app/data`. |
 | Recetas repetidas | Se cachean mientras la despensa no cambie; usa “Generar otras” para forzar. |
+| El plan de una meta tarda | La IA analiza varios meses de datos; con `gemini-3.5-flash-lite` suele tardar 5–20 s. Si falla, revisa la clave y vuelve a intentar. |
+| Los servicios muestran montos viejos | El monto estimado se usa hasta que registras el pago real de ese mes con **Pagar**. |
+| Una meta no aparece en el panel | Solo se muestran metas activas o vencidas; revisa que la fecha no haya pasado y que tenga monto pendiente. |
 
 ---
 

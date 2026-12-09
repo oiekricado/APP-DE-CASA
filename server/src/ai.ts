@@ -46,6 +46,137 @@ export interface SavingsAnalysis {
   recommendations: { title: string; detail: string; monthlySaving: number }[];
 }
 
+export interface GoalPlanCut {
+  category: string;
+  currentMonthly: number;
+  suggestedMonthly: number;
+  saving: number;
+  tip: string;
+}
+
+export interface GoalPlanAction {
+  title: string;
+  detail: string;
+  saving: number;
+}
+
+export interface GoalPlanMilestone {
+  month: string;
+  cumulative: number;
+}
+
+export interface GoalPlan {
+  summary: string;
+  feasibility: 'facil' | 'ajustado' | 'dificil';
+  monthlyNeeded: number;
+  weeklyNeeded: number;
+  identifiedSavings: number;
+  cuts: GoalPlanCut[];
+  actions: GoalPlanAction[];
+  milestones: GoalPlanMilestone[];
+}
+
+const GOAL_PROMPT = `Eres un asesor financiero de una pareja en México. Te dan una meta de ahorro concreta y datos reales de sus gastos.
+Tu trabajo es decirles, con honestidad y sin regaños, cómo llegar a la meta y qué ajustar.
+
+Devuelve SOLO un objeto JSON válido, sin markdown, con esta forma:
+{
+  "summary": string,
+  "feasibility": "facil" | "ajustado" | "dificil",
+  "monthlyNeeded": number,
+  "weeklyNeeded": number,
+  "identifiedSavings": number,
+  "cuts": [
+    { "category": string, "currentMonthly": number, "suggestedMonthly": number, "saving": number, "tip": string }
+  ],
+  "actions": [
+    { "title": string, "detail": string, "saving": number }
+  ],
+  "milestones": [
+    { "month": "YYYY-MM", "cumulative": number }
+  ]
+}
+
+Reglas:
+- "summary": 2 o 3 frases cálidas y concretas; menciona la meta, el plazo y si es realista.
+- "feasibility": "facil" si el ahorro necesario es menor al 10% de su gasto mensual, "ajustado" si es entre 10% y 25%, "dificil" si es más.
+- "monthlyNeeded" y "weeklyNeeded": lo que deben apartar para llegar a tiempo.
+- "cuts": 2 a 5 categorías reales de los datos, con su gasto mensual actual, una meta mensual sugerida y el ahorro resultante. "saving" debe ser exactamente currentMonthly - suggestedMonthly.
+- "actions": 2 a 4 acciones muy específicas usando nombres de productos, tiendas o servicios que aparecen en los datos (por ejemplo cambiar una marca, cancelar una suscripción, comprar en otra tienda). "saving" mensual estimado o 0.
+- "identifiedSavings": suma de los ahorros de cuts + actions, redondeada.
+- "milestones": 3 a 8 meses futuros en formato YYYY-MM con el ahorro acumulado esperado, empezando por el ahorro que ya tienen más el primer aporte. Deben terminar en la meta o cerca de ella.
+- Español mexicano, tuteo, cero tecnicismos. No inventes datos que no estén en el contexto.
+- Si ya ahorraron una parte, considera el monto restante, no la meta completa.`;
+
+export async function generateGoalPlan(context: unknown): Promise<GoalPlan> {
+  const raw = await chat(
+    [
+      { role: 'system', content: GOAL_PROMPT },
+      {
+        role: 'user',
+        content: `Datos para el plan (JSON):\n${JSON.stringify(context)}\n\nGenera el plan para llegar a la meta.`,
+      },
+    ],
+    { temperature: 0.4, maxTokens: 7000 },
+  );
+
+  const parsed = extractJson<Partial<GoalPlan>>(raw);
+  const cuts = (Array.isArray(parsed.cuts) ? parsed.cuts : [])
+    .slice(0, 6)
+    .map((cut) => {
+      const currentMonthly = round2(Math.max(0, Number(cut?.currentMonthly) || 0));
+      const suggestedMonthly = round2(Math.max(0, Number(cut?.suggestedMonthly) || 0));
+      const saving =
+        currentMonthly > 0
+          ? round2(Math.max(0, currentMonthly - suggestedMonthly))
+          : round2(Math.max(0, Number(cut?.saving) || 0));
+      return {
+        category: String(cut?.category ?? ''),
+        currentMonthly,
+        suggestedMonthly,
+        saving,
+        tip: String(cut?.tip ?? ''),
+      };
+    })
+    .filter((cut) => cut.category);
+  const actions = (Array.isArray(parsed.actions) ? parsed.actions : [])
+    .slice(0, 5)
+    .map((action) => ({
+      title: String(action?.title ?? ''),
+      detail: String(action?.detail ?? ''),
+      saving: round2(Math.max(0, Number(action?.saving) || 0)),
+    }))
+    .filter((action) => action.title);
+  const milestones = (Array.isArray(parsed.milestones) ? parsed.milestones : [])
+    .filter((milestone) => /^\d{4}-\d{2}$/.test(String(milestone?.month ?? '')))
+    .map((milestone) => ({
+      month: String(milestone.month),
+      cumulative: round2(Math.max(0, Number(milestone?.cumulative) || 0)),
+    }))
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .slice(0, 12);
+
+  const feasibility: GoalPlan['feasibility'] = ['facil', 'ajustado', 'dificil'].includes(
+    String(parsed.feasibility),
+  )
+    ? (parsed.feasibility as GoalPlan['feasibility'])
+    : 'ajustado';
+
+  return {
+    summary: String(parsed.summary ?? ''),
+    feasibility,
+    monthlyNeeded: round2(Math.max(0, Number(parsed.monthlyNeeded) || 0)),
+    weeklyNeeded: round2(Math.max(0, Number(parsed.weeklyNeeded) || 0)),
+    identifiedSavings: round2(
+      cuts.reduce((sum, cut) => sum + cut.saving, 0) +
+        actions.reduce((sum, action) => sum + action.saving, 0),
+    ),
+    cuts,
+    actions,
+    milestones,
+  };
+}
+
 interface ChatOptions {
   temperature?: number;
   maxTokens?: number;

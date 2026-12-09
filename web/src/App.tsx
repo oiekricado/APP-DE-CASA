@@ -14,6 +14,10 @@ const Recipes = lazy(() => import('./pages/Recipes'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Savings = lazy(() => import('./pages/Savings'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
+const Personal = lazy(() => import('./pages/Personal'));
+const Services = lazy(() => import('./pages/Services'));
+const Goals = lazy(() => import('./pages/Goals'));
+const More = lazy(() => import('./pages/More'));
 
 function Splash() {
   return (
@@ -60,6 +64,10 @@ export default function App() {
           <Route path="recetas" element={<Recipes />} />
           <Route path="estadisticas" element={<Stats />} />
           <Route path="ahorro" element={<Savings />} />
+          <Route path="personal" element={<Personal />} />
+          <Route path="servicios" element={<Services />} />
+          <Route path="metas" element={<Goals />} />
+          <Route path="mas" element={<More />} />
           <Route path="ajustes" element={<SettingsPage />} />
         </Route>
 

@@ -12,7 +12,10 @@ import {
   PiggyBank,
   ReceiptText,
   Sparkles,
+  Target,
   TriangleAlert,
+  Wallet,
+  Zap,
 } from 'lucide-react';
 import {
   Bar,
@@ -120,7 +123,12 @@ export default function Dashboard() {
         ]
       : data.categories;
 
-  const isEmpty = data.count === 0 && data.recent.length === 0;
+  const isEmpty =
+    data.count === 0 &&
+    data.recent.length === 0 &&
+    data.personal.count === 0 &&
+    data.services.total === 0 &&
+    data.goals.count === 0;
 
   return (
     <div className="space-y-5">
@@ -390,6 +398,85 @@ export default function Dashboard() {
               <ArrowRight className="h-4 w-4 text-amber-600" />
             </Link>
           )}
+
+          <section className="grid gap-3 sm:grid-cols-3">
+            <Link
+              to="/personal"
+              className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E4EEF9] text-[#3A6B9E]">
+                <Wallet className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Personal</p>
+                <p className="mt-0.5 text-[15px] font-bold text-ink">{money(data.personal.total)}</p>
+                <p className="truncate text-[10.5px] text-muted">
+                  {data.personal.count === 0
+                    ? 'Sin gastos este mes'
+                    : `${data.personal.count} gastos · ${data.personal.byUser
+                        .map((user) => `${user.name.split(' ')[0]} ${money(user.total)}`)
+                        .join(' · ')}`}
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              to="/servicios"
+              className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+                <Zap className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Servicios</p>
+                <p className="mt-0.5 text-[15px] font-bold text-ink">{money(data.services.pending)}</p>
+                <p className="truncate text-[10.5px] text-muted">
+                  {data.services.pendingCount === 0
+                    ? 'Todo pagado este mes'
+                    : `${data.services.pendingCount} pendientes${
+                        data.services.overdueCount > 0
+                          ? ` · ${data.services.overdueCount} vencidos`
+                          : ''
+                      }`}
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              to="/metas"
+              className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+                <Target className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Metas</p>
+                {data.goals.next ? (
+                  <>
+                    <p className="mt-0.5 truncate text-[14px] font-bold text-ink">
+                      {data.goals.next.emoji} {data.goals.next.name}
+                    </p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <ProgressBar
+                        value={data.goals.next.savedAmount}
+                        max={data.goals.next.targetAmount}
+                        tone="amber"
+                        className="h-1.5"
+                      />
+                      <span className="shrink-0 text-[10px] font-bold text-brand-600">
+                        {Math.round(data.goals.next.progressPct)}%
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-0.5 text-[14px] font-bold text-ink">Crea una meta</p>
+                    <p className="text-[10.5px] text-muted">Viaje, colchón, lo que quieran</p>
+                  </>
+                )}
+              </div>
+            </Link>
+          </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
             <Card className="p-5 lg:col-span-2">

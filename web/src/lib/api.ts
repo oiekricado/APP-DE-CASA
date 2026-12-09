@@ -1,15 +1,23 @@
 import type {
   AiSavings,
   DashboardData,
+  GoalDetailData,
+  GoalsData,
+  GoalPayload,
+  GoalProgress,
   InsightsData,
   InventoryItem,
   InventoryResponse,
+  PersonalData,
+  PersonalPayload,
   ProductSuggestion,
   Purchase,
   PurchaseInput,
   Recipe,
   RecipesData,
   ReceiptDraft,
+  ServiceData,
+  ServicePayload,
   SettingsData,
   StatsData,
   User,
@@ -154,6 +162,104 @@ export const api = {
     request<{ draft: ReceiptDraft }>('/ai/receipt', {
       method: 'POST',
       body: JSON.stringify({ imageDataUrl }),
+    }),
+
+  // ── Gastos personales ─────────────────────────────────────────────────────
+  personal: (params: { month?: string; userId?: string; category?: string } = {}) => {
+    const search = new URLSearchParams();
+    if (params.month) search.set('month', params.month);
+    if (params.userId) search.set('userId', params.userId);
+    if (params.category) search.set('category', params.category);
+    const suffix = search.toString();
+    return request<PersonalData>(`/personal${suffix ? `?${suffix}` : ''}`);
+  },
+
+  createPersonal: (payload: PersonalPayload) =>
+    request<{ expense: PersonalData['expenses'][number] }>('/personal', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updatePersonal: (id: string, payload: Partial<PersonalPayload>) =>
+    request<{ expense: PersonalData['expenses'][number] }>(`/personal/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deletePersonal: (id: string) =>
+    request<{ ok: true }>(`/personal/${id}`, { method: 'DELETE' }),
+
+  // ── Servicios ─────────────────────────────────────────────────────────────
+  services: (month?: string) =>
+    request<ServiceData>(`/services${month ? `?month=${month}` : ''}`),
+
+  createService: (payload: ServicePayload) =>
+    request<{ service: { id: string } }>('/services', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateService: (id: string, payload: Partial<ServicePayload>) =>
+    request<{ service: { id: string } }>(`/services/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteService: (id: string) =>
+    request<{ ok: true }>(`/services/${id}`, { method: 'DELETE' }),
+
+  payService: (
+    id: string,
+    payload: { period: string; amount: number; paidAt?: string; notes?: string },
+  ) =>
+    request<ServiceData>(`/services/${id}/pay`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  unpayService: (id: string, period: string) =>
+    request<ServiceData>(`/services/${id}/pay?period=${encodeURIComponent(period)}`, {
+      method: 'DELETE',
+    }),
+
+  // ── Metas ─────────────────────────────────────────────────────────────────
+  goals: () => request<GoalsData>('/goals'),
+
+  goal: (id: string) => request<GoalDetailData>(`/goals/${id}`),
+
+  createGoal: (payload: GoalPayload) =>
+    request<{ goal: GoalProgress }>('/goals', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateGoal: (id: string, payload: Partial<GoalPayload>) =>
+    request<{ goal: GoalProgress }>(`/goals/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteGoal: (id: string) =>
+    request<{ ok: true }>(`/goals/${id}`, { method: 'DELETE' }),
+
+  addContribution: (
+    id: string,
+    payload: { amount: number; contributedAt?: string; note?: string },
+  ) =>
+    request<{ goal: GoalProgress }>(`/goals/${id}/contributions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteContribution: (goalId: string, contributionId: string) =>
+    request<{ goal: GoalProgress }>(`/goals/${goalId}/contributions/${contributionId}`, {
+      method: 'DELETE',
+    }),
+
+  generateGoalPlan: (id: string) =>
+    request<{ plan: NonNullable<GoalDetailData['plan']> }>(`/goals/${id}/plan`, {
+      method: 'POST',
+      body: JSON.stringify({}),
     }),
 };
 

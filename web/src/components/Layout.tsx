@@ -4,12 +4,16 @@ import {
   BarChart3,
   ChefHat,
   Home,
+  LayoutGrid,
   Package,
   PiggyBank,
   Plus,
   Settings,
   ShoppingBasket,
   LogOut,
+  Target,
+  Wallet,
+  Zap,
   ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -21,6 +25,9 @@ const navItems = [
   { to: '/compras', label: 'Compras', icon: ShoppingBasket },
   { to: '/despensa', label: 'Despensa', icon: Package },
   { to: '/recetas', label: 'Recetas', icon: ChefHat },
+  { to: '/personal', label: 'Personal', icon: Wallet },
+  { to: '/servicios', label: 'Servicios', icon: Zap },
+  { to: '/metas', label: 'Metas', icon: Target },
   { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { to: '/ahorro', label: 'Ahorro', icon: PiggyBank },
   { to: '/ajustes', label: 'Ajustes', icon: Settings },
@@ -30,8 +37,10 @@ const mobileNav = [
   { to: '/', label: 'Inicio', icon: Home, exact: true },
   { to: '/compras', label: 'Compras', icon: ShoppingBasket },
   { to: '/despensa', label: 'Despensa', icon: Package },
-  { to: '/recetas', label: 'Recetas', icon: ChefHat },
+  { to: '/mas', label: 'Más', icon: LayoutGrid },
 ];
+
+const morePaths = ['/recetas', '/personal', '/servicios', '/metas', '/estadisticas', '/ahorro', '/ajustes', '/mas'];
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
@@ -82,12 +91,33 @@ function AvatarMenu() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-60 origin-top-right overflow-hidden rounded-3xl border border-line bg-white p-2 shadow-lift animate-fade-up">
+          <div className="absolute right-0 z-50 mt-2 max-h-[calc(100dvh-6rem)] w-60 origin-top-right overflow-y-auto rounded-3xl border border-line bg-white p-2 shadow-lift animate-fade-up">
             <div className="rounded-2xl bg-cream-50 px-3 py-2.5">
               <p className="text-sm font-bold text-ink">{user.name}</p>
               <p className="truncate text-xs text-muted">{user.email}</p>
             </div>
             <div className="mt-1.5 space-y-0.5">
+              <Link
+                to="/personal"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream-100"
+              >
+                <Wallet className="h-4 w-4 text-muted" /> Personal
+              </Link>
+              <Link
+                to="/servicios"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream-100"
+              >
+                <Zap className="h-4 w-4 text-muted" /> Servicios
+              </Link>
+              <Link
+                to="/metas"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream-100"
+              >
+                <Target className="h-4 w-4 text-muted" /> Metas
+              </Link>
               <Link
                 to="/estadisticas"
                 onClick={() => setOpen(false)}
@@ -130,7 +160,11 @@ function AvatarMenu() {
 export default function Layout() {
   const { user } = useAuth();
   const isActive = useIsActive();
+  const { pathname } = useLocation();
   const firstName = user?.name.split(' ')[0] ?? '';
+  const moreActive = morePaths.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
 
   return (
     <div className="min-h-dvh">
@@ -146,7 +180,7 @@ export default function Layout() {
           </Link>
         </div>
 
-        <nav className="mt-8 flex flex-1 flex-col gap-1">
+        <nav className="mt-8 flex flex-1 flex-col gap-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.to);
@@ -251,7 +285,7 @@ export default function Layout() {
 
           {mobileNav.slice(2).map((item) => {
             const Icon = item.icon;
-            const active = isActive(item.to);
+            const active = item.to === '/mas' ? moreActive : isActive(item.to);
             return (
               <NavLink
                 key={item.to}

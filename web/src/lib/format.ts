@@ -69,6 +69,26 @@ export function dateLong(iso: string): string {
     .replace('.', '');
 }
 
+export function dateLongYear(iso: string): string {
+  return new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+    .format(parseDate(iso))
+    .replace('.', '');
+}
+
+export function dateMonthYear(iso: string): string {
+  return new Intl.DateTimeFormat('es-MX', {
+    month: 'short',
+    year: 'numeric',
+  })
+    .format(parseDate(iso))
+    .replace('.', '');
+}
+
 export function relativeDate(iso: string): string {
   const today = todayISO();
   if (iso.slice(0, 10) === today) return 'Hoy';
@@ -216,3 +236,60 @@ export function guessCategory(name: string): string {
   }
   return 'otros';
 }
+
+export const PERSONAL_CATEGORY_META: Record<string, CategoryMeta> = {
+  'comida-fuera': { label: 'Comida fuera', emoji: '🍔', bg: 'bg-amber-100', text: 'text-amber-600', dot: '#E8A33D' },
+  transporte: { label: 'Transporte', emoji: '🚗', bg: 'bg-[#E4EEF9]', text: 'text-[#3A6B9E]', dot: '#4A7FB5' },
+  ropa: { label: 'Ropa', emoji: '👕', bg: 'bg-[#FBE6EF]', text: 'text-[#A94D75]', dot: '#C25E8B' },
+  salud: { label: 'Salud', emoji: '💊', bg: 'bg-[#FBE3DE]', text: 'text-[#B4472C]', dot: '#C2643F' },
+  belleza: { label: 'Belleza', emoji: '💅', bg: 'bg-[#F3E8FA]', text: 'text-[#7A4C9E]', dot: '#9B6BC0' },
+  tecnologia: { label: 'Tecnología', emoji: '💻', bg: 'bg-[#EAEDF0]', text: 'text-[#5A6672]', dot: '#6E7B87' },
+  suscripciones: { label: 'Suscripciones', emoji: '📱', bg: 'bg-[#E0F1F0]', text: 'text-[#2A7A78]', dot: '#2E8B87' },
+  hobbies: { label: 'Hobbies', emoji: '🎮', bg: 'bg-[#F7EBDD]', text: 'text-[#A06A33]', dot: '#C08A4E' },
+  educacion: { label: 'Educación', emoji: '📚', bg: 'bg-[#E9E8F8]', text: 'text-[#5A55A5]', dot: '#6C66B8' },
+  regalos: { label: 'Regalos', emoji: '🎁', bg: 'bg-[#FBE6EF]', text: 'text-[#A94D75]', dot: '#D07AA0' },
+  mascotas: { label: 'Mascotas', emoji: '🐾', bg: 'bg-[#F3E9DE]', text: 'text-[#8A6440]', dot: '#A47C55' },
+  otros: { label: 'Otros', emoji: '📦', bg: 'bg-cream-200', text: 'text-muted', dot: '#A69B8C' },
+};
+
+export function personalCategoryMeta(category: string): CategoryMeta {
+  return PERSONAL_CATEGORY_META[category] ?? PERSONAL_CATEGORY_META.otros;
+}
+
+export const SERVICE_CATEGORY_META: Record<string, CategoryMeta> = {
+  agua: { label: 'Agua', emoji: '💧', bg: 'bg-[#E3F0F8]', text: 'text-[#3B7EA1]', dot: '#4C9BC4' },
+  luz: { label: 'Luz', emoji: '💡', bg: 'bg-amber-100', text: 'text-amber-600', dot: '#E8A33D' },
+  gas: { label: 'Gas', emoji: '🔥', bg: 'bg-[#FBE3DE]', text: 'text-[#B4472C]', dot: '#C2643F' },
+  internet: { label: 'Internet', emoji: '🌐', bg: 'bg-[#E0F1F0]', text: 'text-[#2A7A78]', dot: '#2E8B87' },
+  telefono: { label: 'Teléfono', emoji: '📱', bg: 'bg-[#E9E8F8]', text: 'text-[#5A55A5]', dot: '#6C66B8' },
+  streaming: { label: 'Streaming', emoji: '📺', bg: 'bg-[#FBE6EF]', text: 'text-[#A94D75]', dot: '#C25E8B' },
+  renta: { label: 'Renta', emoji: '🏠', bg: 'bg-brand-50', text: 'text-brand-600', dot: '#2F6B58' },
+  seguro: { label: 'Seguro', emoji: '🛡️', bg: 'bg-[#EAEDF0]', text: 'text-[#5A6672]', dot: '#6E7B87' },
+  mantenimiento: { label: 'Mantenimiento', emoji: '🔧', bg: 'bg-[#F3E9DE]', text: 'text-[#8A6440]', dot: '#A47C55' },
+  otro: { label: 'Otro', emoji: '🧾', bg: 'bg-cream-200', text: 'text-muted', dot: '#A69B8C' },
+};
+
+export function serviceCategoryMeta(category: string): CategoryMeta {
+  return SERVICE_CATEGORY_META[category] ?? SERVICE_CATEGORY_META.otro;
+}
+
+export function goalStatusMeta(status: string): {
+  label: string;
+  tone: 'brand' | 'good' | 'warn';
+} {
+  if (status === 'achieved') return { label: 'Lograda', tone: 'good' };
+  if (status === 'overdue') return { label: 'Fecha pasada', tone: 'warn' };
+  return { label: 'En curso', tone: 'brand' };
+}
+
+export function feasibilityMeta(feasibility: string): {
+  label: string;
+  bg: string;
+  text: string;
+} {
+  if (feasibility === 'facil') return { label: 'Muy alcanzable', bg: 'bg-[#E4F3E9]', text: 'text-[#2C7A4B]' };
+  if (feasibility === 'dificil') return { label: 'Necesita ajustes', bg: 'bg-[#FBEDE8]', text: 'text-[#A85333]' };
+  return { label: 'Ajustado pero posible', bg: 'bg-amber-100', text: 'text-amber-600' };
+}
+
+export const GOAL_EMOJIS = ['✈️', '🗾', '🏝️', '🚗', '🏡', '💍', '🎓', '🐶', '🛟', '🎁', '💻', '🌱'] as const;

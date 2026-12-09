@@ -126,6 +126,26 @@ export interface DashboardData {
   pantry: InventorySnapshot;
   categoryComparison: { category: string; label: string; current: number; previous: number }[];
   series: { month: string; total: number; count: number }[];
+  personal: {
+    total: number;
+    count: number;
+    byUser: { userId: string; name: string; color: string; total: number; count: number }[];
+  };
+  services: {
+    total: number;
+    paid: number;
+    pending: number;
+    pendingCount: number;
+    overdueCount: number;
+    next: { id: string; name: string; amount: number; dueDate: string; status: string } | null;
+  };
+  goals: {
+    count: number;
+    activeCount: number;
+    totalSaved: number;
+    totalTarget: number;
+    next: GoalProgress | null;
+  };
 }
 
 export interface InventoryItem {
@@ -256,4 +276,185 @@ export interface SettingsData {
   users: { id: string; name: string; email: string; color: string }[];
   counts: { purchases: number; items: number; inventory: number };
   ticketStorage: string;
+}
+
+// ── Gastos personales ───────────────────────────────────────────────────────
+
+export interface PersonalExpense {
+  id: string;
+  userId: string;
+  description: string;
+  amount: number;
+  category: string;
+  categoryLabel: string;
+  spentAt: string;
+  paymentMethod: string;
+  notes: string;
+  createdAt: string;
+  userName: string;
+  userColor: string;
+}
+
+export interface PersonalSummary {
+  month: string;
+  total: number;
+  count: number;
+  previousTotal: number;
+  changePct: number | null;
+  byUser: { userId: string; name: string; color: string; total: number; count: number }[];
+  byCategory: { category: string; label: string; total: number; pct: number }[];
+  series: { month: string; total: number }[];
+}
+
+export interface PersonalData {
+  month: string;
+  monthLabel: string;
+  expenses: PersonalExpense[];
+  summary: PersonalSummary;
+  users: { id: string; name: string; color: string }[];
+}
+
+export interface PersonalPayload {
+  description: string;
+  amount: number;
+  category: string;
+  spentAt: string;
+  paymentMethod: string;
+  notes: string;
+}
+
+// ── Servicios ───────────────────────────────────────────────────────────────
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  category: string;
+  categoryLabel: string;
+  provider: string;
+  expectedAmount: number;
+  amount: number;
+  dueDay: number;
+  dueDate: string;
+  paidAt: string | null;
+  status: 'pagado' | 'pendiente' | 'vencido';
+  hasPayment: boolean;
+  notes: string;
+}
+
+export interface ServiceData {
+  month: string;
+  monthLabel: string;
+  services: ServiceItem[];
+  totals: {
+    total: number;
+    paid: number;
+    pending: number;
+    pendingCount: number;
+    overdueCount: number;
+    overdueAmount: number;
+  };
+  next: ServiceItem | null;
+  history: { period: string; total: number; paid: number }[];
+}
+
+export interface ServicePayload {
+  name: string;
+  category: string;
+  provider: string;
+  expectedAmount: number;
+  dueDay: number;
+  notes: string;
+}
+
+// ── Metas de ahorro ─────────────────────────────────────────────────────────
+
+export type GoalStatus = 'active' | 'achieved' | 'overdue';
+
+export interface GoalProgress {
+  id: string;
+  name: string;
+  emoji: string;
+  targetAmount: number;
+  savedAmount: number;
+  remaining: number;
+  progressPct: number;
+  targetDate: string;
+  daysLeft: number;
+  monthsLeft: number;
+  monthlyNeeded: number;
+  weeklyNeeded: number;
+  status: GoalStatus;
+  contributionsCount: number;
+  notes: string;
+  createdBy: string | null;
+  creatorName: string | null;
+  createdAt: string;
+}
+
+export interface GoalContribution {
+  id: string;
+  amount: number;
+  note: string;
+  contributedAt: string;
+  userName: string | null;
+  userColor: string | null;
+}
+
+export interface GoalPlanCut {
+  category: string;
+  currentMonthly: number;
+  suggestedMonthly: number;
+  saving: number;
+  tip: string;
+}
+
+export interface GoalPlanAction {
+  title: string;
+  detail: string;
+  saving: number;
+}
+
+export interface GoalPlanMilestone {
+  month: string;
+  cumulative: number;
+}
+
+export interface GoalPlan {
+  summary: string;
+  feasibility: 'facil' | 'ajustado' | 'dificil';
+  monthlyNeeded: number;
+  weeklyNeeded: number;
+  identifiedSavings: number;
+  cuts: GoalPlanCut[];
+  actions: GoalPlanAction[];
+  milestones: GoalPlanMilestone[];
+  createdAt?: string;
+}
+
+export interface GoalsData {
+  goals: GoalProgress[];
+  aiEnabled: boolean;
+  summary: {
+    count: number;
+    activeCount: number;
+    totalSaved: number;
+    totalTarget: number;
+    monthlyNeeded: number;
+  };
+}
+
+export interface GoalDetailData {
+  goal: GoalProgress;
+  contributions: GoalContribution[];
+  plan: GoalPlan | null;
+  aiEnabled: boolean;
+}
+
+export interface GoalPayload {
+  name: string;
+  emoji: string;
+  targetAmount: number;
+  targetDate: string;
+  notes: string;
+  initialAmount?: number;
 }

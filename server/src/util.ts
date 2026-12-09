@@ -112,9 +112,7 @@ export function isFoodCategory(category: Category): boolean {
   return !NON_FOOD.includes(category);
 }
 
-export const UNITS = ['pza', 'kg', 'g', 'L', 'ml', 'paquete', 'docena'] as const;
-
-export function normalizeUnit(raw: string | undefined | null): string {
+export const UNITS = ['pza', 'kg', 'g', 'L', 'ml', 'paquete', 'docena'] as const;export function normalizeUnit(raw: string | undefined | null): string {
   const clean = (raw ?? '').trim().toLowerCase();
   const map: Record<string, string> = {
     pz: 'pza',
@@ -169,6 +167,125 @@ export function daysBetween(a: string, b: string): number {
   const start = new Date(`${a}T12:00:00Z`).getTime();
   const end = new Date(`${b}T12:00:00Z`).getTime();
   return Math.round((end - start) / 86_400_000);
+}
+
+export const PERSONAL_CATEGORIES = [
+  'comida-fuera',
+  'transporte',
+  'ropa',
+  'salud',
+  'belleza',
+  'tecnologia',
+  'suscripciones',
+  'hobbies',
+  'educacion',
+  'regalos',
+  'mascotas',
+  'otros',
+] as const;
+
+export const PERSONAL_CATEGORY_LABELS: Record<string, string> = {
+  'comida-fuera': 'Comida fuera',
+  transporte: 'Transporte',
+  ropa: 'Ropa',
+  salud: 'Salud',
+  belleza: 'Belleza',
+  tecnologia: 'Tecnología',
+  suscripciones: 'Suscripciones',
+  hobbies: 'Hobbies',
+  educacion: 'Educación',
+  regalos: 'Regalos',
+  mascotas: 'Mascotas',
+  otros: 'Otros',
+};
+
+export function normalizePersonalCategory(raw: string | undefined | null): string {
+  if (!raw) return 'otros';
+  const clean = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-');
+  if ((PERSONAL_CATEGORIES as readonly string[]).includes(clean)) return clean;
+  const aliases: Record<string, string> = {
+    comida: 'comida-fuera',
+    restaurante: 'comida-fuera',
+    salidas: 'comida-fuera',
+    uber: 'transporte',
+    gasolina: 'transporte',
+    transporte: 'transporte',
+    ropa: 'ropa',
+    salud: 'salud',
+    farmacia: 'salud',
+    belleza: 'belleza',
+    tecnologia: 'tecnologia',
+    tech: 'tecnologia',
+    suscripcion: 'suscripciones',
+    streaming: 'suscripciones',
+    hobby: 'hobbies',
+    educacion: 'educacion',
+    cursos: 'educacion',
+    regalo: 'regalos',
+    mascota: 'mascotas',
+  };
+  return aliases[clean] ?? 'otros';
+}
+
+export const SERVICE_CATEGORIES = [
+  'agua',
+  'luz',
+  'gas',
+  'internet',
+  'telefono',
+  'streaming',
+  'renta',
+  'seguro',
+  'mantenimiento',
+  'otro',
+] as const;
+
+export const SERVICE_CATEGORY_LABELS: Record<string, string> = {
+  agua: 'Agua',
+  luz: 'Luz',
+  gas: 'Gas',
+  internet: 'Internet',
+  telefono: 'Teléfono',
+  streaming: 'Streaming',
+  renta: 'Renta',
+  seguro: 'Seguro',
+  mantenimiento: 'Mantenimiento',
+  otro: 'Otro',
+};
+
+export function normalizeServiceCategory(raw: string | undefined | null): string {
+  if (!raw) return 'otro';
+  const clean = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-');
+  if ((SERVICE_CATEGORIES as readonly string[]).includes(clean)) return clean;
+  const aliases: Record<string, string> = {
+    electricidad: 'luz',
+    cfe: 'luz',
+    agua: 'agua',
+    gas: 'gas',
+    internet: 'internet',
+    wifi: 'internet',
+    teléfono: 'telefono',
+    telefono: 'telefono',
+    celular: 'telefono',
+    streaming: 'streaming',
+    netflix: 'streaming',
+    spotify: 'streaming',
+    renta: 'renta',
+    alquiler: 'renta',
+    seguro: 'seguro',
+    mantenimiento: 'mantenimiento',
+  };
+  return aliases[clean] ?? 'otro';
 }
 
 export class HttpError extends Error {
