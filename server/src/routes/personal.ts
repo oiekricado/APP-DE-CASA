@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '../db';
 import { requireAuth } from '../auth';
 import { personalSummary } from '../finance';
+import { imageUrlFor, removeTicketImage, saveTicketImage } from '../purchaseData';
 import {
   HttpError,
   PERSONAL_CATEGORY_LABELS,
@@ -25,6 +26,7 @@ const expenseSchema = z.object({
   spentAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida').optional(),
   paymentMethod: z.string().max(40).optional(),
   notes: z.string().max(500).optional(),
+  imageDataUrl: z.string().optional(),
 });
 
 function readMonth(value: unknown): string {
@@ -40,6 +42,7 @@ interface ExpenseRow {
   spent_at: string;
   payment_method: string;
   notes: string;
+  image_file: string | null;
   created_at: string;
   user_name: string;
   user_color: string;
@@ -56,6 +59,7 @@ function serialize(row: ExpenseRow) {
     spentAt: row.spent_at,
     paymentMethod: row.payment_method,
     notes: row.notes,
+    imageUrl: imageUrlFor(row.image_file),
     createdAt: row.created_at,
     userName: row.user_name,
     userColor: row.user_color,
@@ -119,22 +123,30 @@ personalRouter.post('/', (req, res) => {
   const body = result.data;
   const id = newId();
   const category = normalizePersonalCategory(body.category);
+  let imageFile: string | null = null;
+  if (body.imageDataUrl) imageFile = saveTicketImage(id, body.imageDataUrl);
 
-  db.prepare(
-    `INSERT INTO personal_expenses (id, user_id, description, amount, category, spent_at, payment_method, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    req.user!.id,
-    body.description,
-    round2(body.amount),
-    category,
-    body.spentAt || todayInMexico(),
-    body.paymentMethod || 'efectivo',
-    body.notes ?? '',
-    nowIso(),
-    nowIso(),
-  );
+  try {
+    db.prepare(
+      `INSERT INTO personal_expenses (id, user_id, description, amount, category, spent_at, payment_method, notes, image_file, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id,
+      req.user!.id,
+      body.description,
+      round2(body.amount),
+      category,
+      body.spentAt || todayInMexico(),
+      body.paymentMethod || 'efectivo',
+      body.notes ?? '',
+      imageFile,
+      nowIso(),
+      nowIso(),
+    );
+  } catch (error) {
+    removeTicketImage(imageFile);
+    throw error;
+  }
 
   res.status(201).json({ expense: serialize(loadExpense(id)) });
 });
@@ -144,20 +156,33 @@ personalRouter.patch('/:id', (req, res) => {
   const result = expenseSchema.partial().safeParse(req.body);
   if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? 'Datos inválidos');
   const body = result.data;
+  const newImage = body.imageDataUrl
+    ? saveTicketImage(existing.id, body.imageDataUrl)
+    : existing.image_file;
 
-  db.prepare(
-    `UPDATE personal_expenses SET description = ?, amount = ?, category = ?, spent_at = ?,
-       payment_method = ?, notes = ?, updated_at = ? WHERE id = ?`,
-  ).run(
-    body.description ?? existing.description,
-    body.amount !== undefined ? round2(body.amount) : existing.amount,
-    body.category ? normalizePersonalCategory(body.category) : existing.category,
-    body.spentAt ?? existing.spent_at,
-    body.paymentMethod ?? existing.payment_method,
-    body.notes ?? existing.notes,
-    nowIso(),
-    existing.id,
-  );
+  try {
+    db.prepare(
+      `UPDATE personal_expenses SET description = ?, amount = ?, category = ?, spent_at = ?,
+         payment_method = ?, notes = ?, image_file = ?, updated_at = ? WHERE id = ?`,
+    ).run(
+      body.description ?? existing.description,
+      body.amount !== undefined ? round2(body.amount) : existing.amount,
+      body.category ? normalizePersonalCategory(body.category) : existing.category,
+      body.spentAt ?? existing.spent_at,
+      body.paymentMethod ?? existing.payment_method,
+      body.notes ?? existing.notes,
+      newImage,
+      nowIso(),
+      existing.id,
+    );
+  } catch (error) {
+    if (body.imageDataUrl) removeTicketImage(newImage);
+    throw error;
+  }
+
+  if (body.imageDataUrl && existing.image_file && existing.image_file !== newImage) {
+    removeTicketImage(existing.image_file);
+  }
 
   res.json({ expense: serialize(loadExpense(existing.id)) });
 });
@@ -165,5 +190,6 @@ personalRouter.patch('/:id', (req, res) => {
 personalRouter.delete('/:id', (req, res) => {
   const existing = loadExpense(req.params.id);
   db.prepare('DELETE FROM personal_expenses WHERE id = ?').run(existing.id);
+  removeTicketImage(existing.image_file);
   res.json({ ok: true });
 });

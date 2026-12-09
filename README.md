@@ -6,7 +6,7 @@ App web privada para llevar las compras, la despensa, las recetas y el ahorro de
 - **Despensa viva**: cada compra suma existencias; puedes ajustar cuando cocinas.
 - **Panel del mes**: gasto, presupuesto, categorías, tiendas y últimas compras.
 - **Recetas con lo que ya hay** en la despensa, con lista de lo que falta.
-- **Gastos personales**: lo que cada uno gasta por su cuenta, separado del súper.
+- **Gastos personales**: lo que cada uno gasta por su cuenta, separado del súper. Se puede capturar a mano o **escaneando el ticket**.
 - **Servicios**: agua, luz, internet y otros pagos recurrentes, con vencimientos e historial.
 - **Metas de ahorro con IA**: ahorro para un viaje o un colchón, con un plan que analiza sus gastos reales.
 - **Estadísticas**: gasto mes a mes, precios que suben/bajan, productos que más pesan.
@@ -185,7 +185,7 @@ data/
 3. **Despensa:** se llena sola con cada compra. Usa `−` cuando cocines y `+` si compras suelto.
 4. **Recetas:** con la despensa actual, genera 4 recetas y marca lo que falta.
 5. **Ahorro:** revisa hallazgos automáticos y pide el análisis con IA una vez al mes.
-6. **Gastos personales:** registra café, transporte, ropa o suscripciones de cada uno. No entran a la despensa, pero sí al plan de las metas.
+6. **Gastos personales:** registra café, transporte, ropa o suscripciones de cada uno. Puedes capturarlo a mano o con **Escanear ticket**: la IA llena monto, tienda, fecha y forma de pago, y la foto queda adjunta como respaldo. No entran a la despensa, pero sí al plan de las metas.
 7. **Servicios:** agrega luz, agua, internet o renta con su día de pago. Marca “Pagar” cada mes y la app lleva historial y vencidos.
 8. **Metas:** crea un viaje o un colchón, registra aportes y genera un plan con IA que analiza compras, gastos personales y servicios.
 9. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.

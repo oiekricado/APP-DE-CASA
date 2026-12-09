@@ -290,6 +290,7 @@ export interface PersonalExpense {
   spentAt: string;
   paymentMethod: string;
   notes: string;
+  imageUrl: string | null;
   createdAt: string;
   userName: string;
   userColor: string;
@@ -321,6 +322,7 @@ export interface PersonalPayload {
   spentAt: string;
   paymentMethod: string;
   notes: string;
+  imageDataUrl?: string;
 }
 
 // ── Servicios ───────────────────────────────────────────────────────────────

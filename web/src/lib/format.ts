@@ -49,6 +49,19 @@ export function pct(value: number | null | undefined): string {
   return `${sign}${Math.round(value)}%`;
 }
 
+export function normalizePaymentMethod(raw?: string): string {
+  const value = (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (value.includes('credito')) return 'tarjeta crédito';
+  if (value.includes('debito')) return 'tarjeta débito';
+  if (value.includes('transfer')) return 'transferencia';
+  if (value.includes('vale')) return 'vales';
+  if (value.includes('efectivo')) return 'efectivo';
+  return 'efectivo';
+}
+
 function parseDate(iso: string): Date {
   return new Date(`${iso.slice(0, 10)}T12:00:00`);
 }

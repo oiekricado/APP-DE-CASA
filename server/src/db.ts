@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS personal_expenses (
   spent_at TEXT NOT NULL,
   payment_method TEXT NOT NULL DEFAULT 'efectivo',
   notes TEXT NOT NULL DEFAULT '',
+  image_file TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -184,6 +185,14 @@ export const db = new Database(env.dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.exec(schema);
+
+// Migraciones ligeras para bases que ya existían.
+const personalColumns = db.prepare('PRAGMA table_info(personal_expenses)').all() as {
+  name: string;
+}[];
+if (!personalColumns.some((column) => column.name === 'image_file')) {
+  db.exec('ALTER TABLE personal_expenses ADD COLUMN image_file TEXT');
+}
 
 export function getSetting(key: string, fallback = ''): string {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as

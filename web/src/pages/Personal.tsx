@@ -3,9 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Camera,
   CalendarDays,
   Plus,
+  ReceiptText,
   Search,
+  Sparkles,
   Trash2,
   User,
   Wallet,
@@ -26,11 +29,17 @@ import {
   currentMonth,
   money,
   monthShort,
+  normalizePaymentMethod,
   personalCategoryMeta,
   relativeDate,
   todayISO,
 } from '../lib/format';
-import type { PersonalData, PersonalExpense, PersonalPayload } from '../lib/types';
+import type {
+  PersonalData,
+  PersonalExpense,
+  PersonalPayload,
+  ReceiptDraft,
+} from '../lib/types';
 import {
   Badge,
   Button,
@@ -45,22 +54,78 @@ import {
   useToast,
 } from '../components/ui';
 import MonthSwitcher from '../components/MonthSwitcher';
+import ReceiptScanner from '../components/ReceiptScanner';
 
 const PERSONAL_KEYS = Object.keys(PERSONAL_CATEGORY_META);
 
+interface ExpenseDraft {
+  description: string;
+  amount: string;
+  category: string;
+  spentAt: string;
+  paymentMethod: string;
+  notes: string;
+  imageDataUrl?: string;
+}
+
+function guessPersonalCategory(receipt: ReceiptDraft): string {
+  const text = [receipt.store, ...receipt.items.map((item) => `${item.name} ${item.category}`)]
+    .join(' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (/(farmacia|medicina|doctor|dentista|clinica|salud)/.test(text)) return 'salud';
+  if (/(restaurant|restaurante|cafe|cafeteria|pizza|tacos|burger|sushi|bar|comida|antojito)/.test(text))
+    return 'comida-fuera';
+  if (/(netflix|spotify|steam|suscrip|streaming|membresia|plan mensual)/.test(text))
+    return 'suscripciones';
+  if (/(uber|didi|taxi|gasolina|combustible|estacionamiento|peaje)/.test(text)) return 'transporte';
+  if (/(cine|juego|hobby|concierto|boleto|entrada)/.test(text)) return 'hobbies';
+  if (/(ropa|zara|h&m|calzado|tenis|playera|pantal|vestido)/.test(text)) return 'ropa';
+  if (/(regalo|flor|ramo)/.test(text)) return 'regalos';
+  if (/(mascota|perro|gato|croquet|veterinari)/.test(text)) return 'mascotas';
+  return 'otros';
+}
+
+function buildDraftFromReceipt(receipt: ReceiptDraft, image: string): ExpenseDraft {
+  const names = receipt.items.map((item) => item.name);
+  const store =
+    receipt.store && receipt.store !== 'Ticket' ? receipt.store : names[0] ?? 'Gasto con ticket';
+  return {
+    description: store,
+    amount: receipt.total > 0 ? receipt.total.toFixed(2) : '',
+    category: guessPersonalCategory(receipt),
+    spentAt: receipt.purchasedAt || todayISO(),
+    paymentMethod: normalizePaymentMethod(receipt.paymentMethod),
+    notes: names.length
+      ? `Ticket · ${names.length} ${names.length === 1 ? 'producto' : 'productos'}: ${names.slice(0, 5).join(', ')}`
+      : '',
+    imageDataUrl: image,
+  };
+}
+
 function ExpenseModal({
   expense,
+  draft,
   onClose,
 }: {
   expense: PersonalExpense | null;
+  draft?: ExpenseDraft | null;
   onClose: () => void;
 }) {
-  const [amount, setAmount] = useState(expense ? String(expense.amount) : '');
-  const [description, setDescription] = useState(expense?.description ?? '');
-  const [category, setCategory] = useState(expense?.category ?? 'otros');
-  const [spentAt, setSpentAt] = useState(expense?.spentAt ?? todayISO());
-  const [paymentMethod, setPaymentMethod] = useState(expense?.paymentMethod ?? 'efectivo');
-  const [notes, setNotes] = useState(expense?.notes ?? '');
+  const [amount, setAmount] = useState(
+    expense ? expense.amount.toFixed(2) : draft?.amount ?? '',
+  );
+  const [description, setDescription] = useState(
+    expense?.description ?? draft?.description ?? '',
+  );
+  const [category, setCategory] = useState(expense?.category ?? draft?.category ?? 'otros');
+  const [spentAt, setSpentAt] = useState(expense?.spentAt ?? draft?.spentAt ?? todayISO());
+  const [paymentMethod, setPaymentMethod] = useState(
+    expense?.paymentMethod ?? draft?.paymentMethod ?? 'efectivo',
+  );
+  const [notes, setNotes] = useState(expense?.notes ?? draft?.notes ?? '');
+  const imageSrc = draft?.imageDataUrl ?? expense?.imageUrl ?? null;
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const queryClient = useQueryClient();
@@ -77,6 +142,7 @@ function ExpenseModal({
         spentAt,
         paymentMethod,
         notes: notes.trim(),
+        ...(draft?.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : {}),
       };
       return expense ? api.updatePersonal(expense.id, payload) : api.createPersonal(payload);
     },
@@ -158,6 +224,22 @@ function ExpenseModal({
                 Cancelar
               </Button>
             </div>
+          </div>
+        )}
+
+        {draft && (
+          <div className="flex items-start gap-2 rounded-2xl bg-brand-50 px-3.5 py-3">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+            <p className="text-[12px] font-semibold leading-relaxed text-brand-700">
+              Ticket leído con IA. Revisa el monto, la fecha y elige la categoría correcta antes de
+              guardar.
+            </p>
+          </div>
+        )}
+
+        {imageSrc && (
+          <div className="overflow-hidden rounded-2xl border border-line bg-cream-100">
+            <img src={imageSrc} alt="Ticket del gasto" className="max-h-44 w-full object-contain" />
           </div>
         )}
 
@@ -276,6 +358,14 @@ export default function Personal() {
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<PersonalExpense | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [draft, setDraft] = useState<ExpenseDraft | null>(null);
+
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: api.settings,
+    staleTime: 120_000,
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ['personal', month, userFilter],
@@ -314,9 +404,14 @@ export default function Personal() {
             Lo que cada uno gasta por su cuenta, fuera del súper y la casa.
           </p>
         </div>
-        <Button onClick={() => setModalOpen(true)} className="shrink-0">
-          <Plus className="h-4 w-4" /> Nuevo gasto
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setScanOpen(true)} className="shrink-0">
+            <Camera className="h-4 w-4" /> Escanear ticket
+          </Button>
+          <Button onClick={() => setModalOpen(true)} className="shrink-0">
+            <Plus className="h-4 w-4" /> Nuevo gasto
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -524,6 +619,11 @@ export default function Personal() {
                         <p className="truncate text-[13.5px] font-bold text-ink">{expense.description}</p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
                           {expense.categoryLabel}
+                          {expense.imageUrl && (
+                            <span className="inline-flex items-center gap-0.5 rounded bg-cream-100 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-muted">
+                              <ReceiptText className="h-2.5 w-2.5" /> ticket
+                            </span>
+                          )}
                           <span className="text-line">•</span>
                           <span className="inline-flex items-center gap-1">
                             <span
@@ -555,7 +655,34 @@ export default function Personal() {
         <Badge tone="brand">MXN</Badge>
       </Card>
 
+      {scanOpen && (
+        <Modal
+          open
+          onClose={() => setScanOpen(false)}
+          title="Escanear ticket"
+          description="La IA lee la tienda, la fecha y el total. Luego lo revisas antes de guardar."
+          wide
+        >
+          <ReceiptScanner
+            bare
+            showHeader={false}
+            aiEnabled={settingsQuery.data ? settingsQuery.data.aiEnabled : true}
+            onResult={(receipt, image) => {
+              setScanOpen(false);
+              setDraft(buildDraftFromReceipt(receipt, image));
+            }}
+            onManual={() => {
+              setScanOpen(false);
+              setModalOpen(true);
+            }}
+            manualLabel="Capturar a mano"
+          />
+        </Modal>
+      )}
       {modalOpen && <ExpenseModal expense={null} onClose={() => setModalOpen(false)} />}
+      {draft && (
+        <ExpenseModal expense={null} draft={draft} onClose={() => setDraft(null)} />
+      )}
       {editing && <ExpenseModal expense={editing} onClose={() => setEditing(null)} />}
     </div>
   );

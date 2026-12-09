@@ -119,6 +119,12 @@ export function imageUrlFor(fileName: string | null): string | null {
   return fileName ? `/api/tickets/${fileName}` : null;
 }
 
+export function removeTicketImage(fileName: string | null | undefined): void {
+  if (!fileName) return;
+  const full = path.join(env.ticketsDir, path.basename(fileName));
+  if (fs.existsSync(full)) fs.rmSync(full, { force: true });
+}
+
 export function rowToItem(row: ItemRow): Item {
   return {
     id: row.id,
