@@ -11,6 +11,7 @@ const NewPurchase = lazy(() => import('./pages/NewPurchase'));
 const Purchases = lazy(() => import('./pages/Purchases'));
 const Pantry = lazy(() => import('./pages/Pantry'));
 const Recipes = lazy(() => import('./pages/Recipes'));
+const Cookbook = lazy(() => import('./pages/Cookbook'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Savings = lazy(() => import('./pages/Savings'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="compras/nueva" element={<NewPurchase />} />
           <Route path="despensa" element={<Pantry />} />
           <Route path="recetas" element={<Recipes />} />
+          <Route path="recetario" element={<Cookbook />} />
           <Route path="estadisticas" element={<Stats />} />
           <Route path="ahorro" element={<Savings />} />
           <Route path="personal" element={<Personal />} />

@@ -168,6 +168,30 @@ CREATE TABLE IF NOT EXISTS service_payments (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS cookbook_recipes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'comida',
+  servings INTEGER NOT NULL DEFAULT 2,
+  minutes INTEGER NOT NULL DEFAULT 30,
+  steps TEXT NOT NULL DEFAULT '[]',
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cookbook_ingredients (
+  id TEXT PRIMARY KEY,
+  recipe_id TEXT NOT NULL REFERENCES cookbook_recipes(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  normalized TEXT NOT NULL,
+  quantity REAL NOT NULL DEFAULT 1,
+  unit TEXT NOT NULL DEFAULT 'pza',
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_purchases_date ON purchases(purchased_at);
 CREATE INDEX IF NOT EXISTS idx_purchases_store ON purchases(store);
 CREATE INDEX IF NOT EXISTS idx_items_purchase ON items(purchase_id);
@@ -179,6 +203,8 @@ CREATE INDEX IF NOT EXISTS idx_personal_user ON personal_expenses(user_id);
 CREATE INDEX IF NOT EXISTS idx_contributions_goal ON goal_contributions(goal_id);
 CREATE INDEX IF NOT EXISTS idx_goal_plans_goal ON goal_plans(goal_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_service_payment_period ON service_payments(service_id, period);
+CREATE INDEX IF NOT EXISTS idx_cookbook_ingredients_recipe ON cookbook_ingredients(recipe_id);
+CREATE INDEX IF NOT EXISTS idx_cookbook_ingredients_normalized ON cookbook_ingredients(normalized);
 `;
 
 export const db = new Database(env.dbPath);

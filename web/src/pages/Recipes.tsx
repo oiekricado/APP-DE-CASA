@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowRight,
+  BookOpen,
   ChefHat,
   Clock,
   Loader2,
@@ -11,7 +13,6 @@ import {
   Sparkles,
   Users,
   Check,
-  ArrowRight,
   Info,
 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -178,16 +179,23 @@ export default function Recipes() {
             Cocina con lo que hay en casa y gasta menos.
           </p>
         </div>
-        {aiEnabled && (
-          <Button
-            onClick={() => generate.mutate()}
-            loading={generate.isPending}
-            className="shrink-0"
-          >
-            <Sparkles className="h-4 w-4" />
-            {recipes.length > 0 ? 'Generar otras' : 'Generar recetas'}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/recetario">
+            <Button variant="secondary" className="shrink-0">
+              <BookOpen className="h-4 w-4" /> Mi recetario
+            </Button>
+          </Link>
+          {aiEnabled && (
+            <Button
+              onClick={() => generate.mutate()}
+              loading={generate.isPending}
+              className="shrink-0"
+            >
+              <Sparkles className="h-4 w-4" />
+              {recipes.length > 0 ? 'Generar otras' : 'Generar recetas'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {!aiEnabled && (

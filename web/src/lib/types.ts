@@ -460,3 +460,77 @@ export interface GoalPayload {
   notes: string;
   initialAmount?: number;
 }
+
+// ── Recetario ───────────────────────────────────────────────────────────────
+
+export type CookbookIngredientStatus = 'ok' | 'low' | 'missing' | 'check';
+
+export interface CookbookIngredient {
+  id: string;
+  name: string;
+  normalized: string;
+  quantity: number;
+  unit: string;
+  status: CookbookIngredientStatus;
+  available: number | null;
+  missingAmount: number;
+  inventoryId: string | null;
+  inventoryName: string | null;
+  inventoryUnit: string | null;
+  inventoryQuantity: number | null;
+}
+
+export interface CookbookMissingItem {
+  name: string;
+  quantity: number;
+  unit: string;
+  missingAmount: number;
+  status: 'low' | 'missing';
+}
+
+export interface CookbookCheckItem {
+  name: string;
+  quantity: number;
+  unit: string;
+  inventoryName: string | null;
+  inventoryUnit: string | null;
+  inventoryQuantity: number | null;
+}
+
+export interface CookbookRecipe {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  categoryLabel: string;
+  servings: number;
+  minutes: number;
+  ingredients: CookbookIngredient[];
+  steps: string[];
+  notes: string;
+  ready: boolean;
+  missingCount: number;
+  checkCount: number;
+  missing: CookbookMissingItem[];
+  checkIngredients: CookbookCheckItem[];
+  ingredientNames: string[];
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CookbookData {
+  recipes: CookbookRecipe[];
+  summary: { total: number; ready: number; missing: number };
+}
+
+export interface CookbookPayload {
+  name: string;
+  description: string;
+  category: string;
+  servings: number;
+  minutes: number;
+  ingredients: { name: string; quantity: number; unit: string }[];
+  steps: string[];
+  notes: string;
+}

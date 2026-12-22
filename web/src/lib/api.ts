@@ -1,5 +1,8 @@
 import type {
   AiSavings,
+  CookbookData,
+  CookbookPayload,
+  CookbookRecipe,
   DashboardData,
   GoalDetailData,
   GoalsData,
@@ -261,6 +264,27 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({}),
     }),
+
+  // ── Recetario ─────────────────────────────────────────────────────────────
+  cookbook: (q = '') =>
+    request<CookbookData>(`/cookbook${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+
+  cookbookRecipe: (id: string) => request<{ recipe: CookbookRecipe }>(`/cookbook/${id}`),
+
+  createCookbookRecipe: (payload: CookbookPayload) =>
+    request<{ recipe: CookbookRecipe }>('/cookbook', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateCookbookRecipe: (id: string, payload: Partial<CookbookPayload>) =>
+    request<{ recipe: CookbookRecipe }>(`/cookbook/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCookbookRecipe: (id: string) =>
+    request<{ ok: true }>(`/cookbook/${id}`, { method: 'DELETE' }),
 };
 
 export type { Recipe, AiSavings };

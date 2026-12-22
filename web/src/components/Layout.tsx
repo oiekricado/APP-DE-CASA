@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  BookOpen,
   ChefHat,
   Home,
   LayoutGrid,
@@ -25,6 +26,7 @@ const navItems = [
   { to: '/compras', label: 'Compras', icon: ShoppingBasket },
   { to: '/despensa', label: 'Despensa', icon: Package },
   { to: '/recetas', label: 'Recetas', icon: ChefHat },
+  { to: '/recetario', label: 'Recetario', icon: BookOpen },
   { to: '/personal', label: 'Personal', icon: Wallet },
   { to: '/servicios', label: 'Servicios', icon: Zap },
   { to: '/metas', label: 'Metas', icon: Target },
@@ -40,7 +42,7 @@ const mobileNav = [
   { to: '/mas', label: 'Más', icon: LayoutGrid },
 ];
 
-const morePaths = ['/recetas', '/personal', '/servicios', '/metas', '/estadisticas', '/ahorro', '/ajustes', '/mas'];
+const morePaths = ['/recetas', '/recetario', '/personal', '/servicios', '/metas', '/estadisticas', '/ahorro', '/ajustes', '/mas'];
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
@@ -97,6 +99,13 @@ function AvatarMenu() {
               <p className="truncate text-xs text-muted">{user.email}</p>
             </div>
             <div className="mt-1.5 space-y-0.5">
+              <Link
+                to="/recetario"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink transition hover:bg-cream-100"
+              >
+                <BookOpen className="h-4 w-4 text-muted" /> Recetario
+              </Link>
               <Link
                 to="/personal"
                 onClick={() => setOpen(false)}

@@ -288,6 +288,50 @@ export function normalizeServiceCategory(raw: string | undefined | null): string
   return aliases[clean] ?? 'otro';
 }
 
+export const COOKBOOK_CATEGORIES = [
+  'desayuno',
+  'comida',
+  'cena',
+  'postre',
+  'snack',
+  'bebida',
+  'otro',
+] as const;
+
+export const COOKBOOK_CATEGORY_LABELS: Record<string, string> = {
+  desayuno: 'Desayuno',
+  comida: 'Comida',
+  cena: 'Cena',
+  postre: 'Postre',
+  snack: 'Snack',
+  bebida: 'Bebida',
+  otro: 'Otro',
+};
+
+export function normalizeCookbookCategory(raw: string | undefined | null): string {
+  if (!raw) return 'comida';
+  const clean = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-');
+  if ((COOKBOOK_CATEGORIES as readonly string[]).includes(clean)) return clean;
+  const aliases: Record<string, string> = {
+    almuerzo: 'desayuno',
+    brunch: 'desayuno',
+    'plato-fuerte': 'comida',
+    fuerte: 'comida',
+    cena: 'cena',
+    postres: 'postre',
+    antojo: 'snack',
+    botana: 'snack',
+    bebidas: 'bebida',
+    trago: 'bebida',
+  };
+  return aliases[clean] ?? 'otro';
+}
+
 export class HttpError extends Error {
   status: number;
   code?: string;

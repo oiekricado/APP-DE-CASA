@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   BarChart3,
+  BookOpen,
   ChefHat,
   ChevronRight,
   LayoutGrid,
@@ -14,9 +15,17 @@ import { Card } from '../components/ui';
 
 const sections = [
   {
+    to: '/recetario',
+    title: 'Recetario',
+    description: 'Tus platillos y lo que falta para cocinarlos.',
+    icon: BookOpen,
+    bg: 'bg-[#F7EBDD]',
+    text: 'text-[#A06A33]',
+  },
+  {
     to: '/recetas',
-    title: 'Recetas',
-    description: 'Cocina con lo que hay en la despensa.',
+    title: 'Recetas con IA',
+    description: 'Ideas generadas con lo que hay en tu despensa.',
     icon: ChefHat,
     bg: 'bg-[#FBE6EF]',
     text: 'text-[#A94D75]',

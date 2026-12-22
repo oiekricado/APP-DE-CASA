@@ -5,7 +5,8 @@ App web privada para llevar las compras, la despensa, las recetas y el ahorro de
 - **Compras a mano o con foto al ticket** (IA de visión que lee la tienda, fecha, total y productos).
 - **Despensa viva**: cada compra suma existencias; puedes ajustar cuando cocinas.
 - **Panel del mes**: gasto, presupuesto, categorías, tiendas y últimas compras.
-- **Recetas con lo que ya hay** en la despensa, con lista de lo que falta.
+- **Recetas con IA** para cocinar con lo que ya hay en la despensa, con lista de lo que falta.
+- **Recetario propio**: guarda tus platillos con ingredientes y cantidades para dos personas; la app los compara con tu despensa y te dice qué te falta para cocinarlos.
 - **Gastos personales**: lo que cada uno gasta por su cuenta, separado del súper. Se puede capturar a mano o **escaneando el ticket**.
 - **Servicios**: agua, luz, internet y otros pagos recurrentes, con vencimientos e historial.
 - **Metas de ahorro con IA**: ahorro para un viaje o un colchón, con un plan que analiza sus gastos reales.
@@ -183,12 +184,27 @@ data/
 1. **Primera compra:** botón `+` → *Escanear ticket* o *A mano*.
 2. **Ticket con IA:** toma la foto; se comprime en el navegador, se manda a tu servidor, la IA devuelve el borrador y tú lo revisas antes de guardar.
 3. **Despensa:** se llena sola con cada compra. Usa `−` cuando cocines y `+` si compras suelto.
-4. **Recetas:** con la despensa actual, genera 4 recetas y marca lo que falta.
-5. **Ahorro:** revisa hallazgos automáticos y pide el análisis con IA una vez al mes.
-6. **Gastos personales:** registra café, transporte, ropa o suscripciones de cada uno. Puedes capturarlo a mano o con **Escanear ticket**: la IA llena monto, tienda, fecha y forma de pago, y la foto queda adjunta como respaldo. No entran a la despensa, pero sí al plan de las metas.
-7. **Servicios:** agrega luz, agua, internet o renta con su día de pago. Marca “Pagar” cada mes y la app lleva historial y vencidos.
-8. **Metas:** crea un viaje o un colchón, registra aportes y genera un plan con IA que analiza compras, gastos personales y servicios.
-9. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.
+4. **Recetas con IA:** con la despensa actual, genera 4 recetas y marca lo que falta.
+5. **Recetario:** crea tus propios platillos con ingredientes y cantidades para dos personas. Al abrirlos o buscarlos, la app compara cada ingrediente con la despensa y te dice exactamente qué te falta y cuánto.
+6. **Ahorro:** revisa hallazgos automáticos y pide el análisis con IA una vez al mes.
+7. **Gastos personales:** registra café, transporte, ropa o suscripciones de cada uno. Puedes capturarlo a mano o con **Escanear ticket**: la IA llena monto, tienda, fecha y forma de pago, y la foto queda adjunta como respaldo. No entran a la despensa, pero sí al plan de las metas.
+8. **Servicios:** agrega luz, agua, internet o renta con su día de pago. Marca “Pagar” cada mes y la app lleva historial y vencidos.
+9. **Metas:** crea un viaje o un colchón, registra aportes y genera un plan con IA que analiza compras, gastos personales y servicios.
+10. **Presupuesto:** se define en Ajustes; el panel muestra cuánto queda.
+
+### Recetario y despensa
+
+- Cada platillo guarda nombre, categoría, porciones (por defecto **2 personas**), tiempo, ingredientes con cantidad y unidad, pasos y notas.
+- Las cantidades se guardan tal como las escribes para esas porciones. Si cambias las porciones en el formulario, las cantidades siguen siendo las que capturaste.
+- La disponibilidad se calcula al momento de abrir el recetario, con la despensa actual:
+  - **En despensa:** hay suficiente.
+  - **No alcanza:** hay producto pero no la cantidad necesaria; te muestra cuánto falta.
+  - **Falta:** no hay producto (o está en cero).
+  - **Revisa cantidad:** hay producto, pero la despensa lo cuenta en otra unidad que no se puede convertir (por ejemplo, la receta pide ml y la despensa cuenta piezas).
+- Se convierten unidades compatibles: `kg ↔ g`, `L ↔ ml` y `docena ↔ piezas`.
+- La coincidencia de nombres es flexible: si un ingrediente se llama “Jitomate” y en la despensa está “Jitomate saladet”, lo reconoce. Si escribes el ingrediente eligiéndolo del autocompletado de la despensa, la coincidencia es exacta.
+- Puedes buscar por nombre, categoría o ingrediente y filtrar entre **Todos**, **Puedo cocinar** y **Falta algo**.
+- No modifica la despensa automáticamente: los ajustes de existencias se siguen haciendo en Despensa con `+` y `−`.
 
 ### Metas de ahorro con IA
 
@@ -206,7 +222,7 @@ El plan se guarda en la meta y se puede regenerar cuando cambien sus gastos. Si 
 
 ### En el celular
 
-La barra inferior muestra **Inicio · Compras · + · Despensa · Más**. En **Más** están Recetas, Gastos personales, Servicios, Metas, Estadísticas, Ahorro y Ajustes. En escritorio todo está en la barra lateral.
+La barra inferior muestra **Inicio · Compras · + · Despensa · Más**. En **Más** están Recetario, Recetas con IA, Gastos personales, Servicios, Metas, Estadísticas, Ahorro y Ajustes. En escritorio todo está en la barra lateral.
 
 ### Detalles útiles
 
@@ -233,12 +249,12 @@ server/src/
   analytics.ts      consultas y agregados de compras
   finance.ts        gastos personales, servicios, metas y su resumen
   insights.ts       reglas de ahorro
-  routes/           auth, compras, despensa, IA, recetas, stats, ajustes,
-                    personal, servicios, metas
+  routes/           auth, compras, despensa, IA, recetas, recetario, stats,
+                    ajustes, personal, servicios, metas
 web/src/
-  pages/            Inicio, Nueva compra, Compras, Despensa, Recetas, Personal,
-                    Servicios, Metas, Stats, Ahorro, Ajustes, Más
-  components/       layout, UI, selector de mes
+  pages/            Inicio, Nueva compra, Compras, Despensa, Recetas, Recetario,
+                    Personal, Servicios, Metas, Stats, Ahorro, Ajustes, Más
+  components/       layout, UI, selector de mes, lector de tickets
   lib/              API, tipos, formato, auth, compresión de imágenes
 ```
 

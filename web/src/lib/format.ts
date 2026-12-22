@@ -306,3 +306,19 @@ export function feasibilityMeta(feasibility: string): {
 }
 
 export const GOAL_EMOJIS = ['✈️', '🗾', '🏝️', '🚗', '🏡', '💍', '🎓', '🐶', '🛟', '🎁', '💻', '🌱'] as const;
+
+export const COOKBOOK_CATEGORY_META: Record<string, CategoryMeta> = {
+  desayuno: { label: 'Desayuno', emoji: '🍳', bg: 'bg-amber-100', text: 'text-amber-600', dot: '#E8A33D' },
+  comida: { label: 'Comida', emoji: '🍲', bg: 'bg-[#FBE3DE]', text: 'text-[#B4472C]', dot: '#C2643F' },
+  cena: { label: 'Cena', emoji: '🌙', bg: 'bg-[#E9E8F8]', text: 'text-[#5A55A5]', dot: '#6C66B8' },
+  postre: { label: 'Postre', emoji: '🍰', bg: 'bg-[#FBE6EF]', text: 'text-[#A94D75]', dot: '#C25E8B' },
+  snack: { label: 'Snack', emoji: '🥪', bg: 'bg-[#F7EBDD]', text: 'text-[#A06A33]', dot: '#C08A4E' },
+  bebida: { label: 'Bebida', emoji: '🥤', bg: 'bg-[#E0F1F0]', text: 'text-[#2A7A78]', dot: '#2E8B87' },
+  otro: { label: 'Otro', emoji: '🍽️', bg: 'bg-cream-200', text: 'text-muted', dot: '#A69B8C' },
+};
+
+export const COOKBOOK_CATEGORIES = Object.keys(COOKBOOK_CATEGORY_META);
+
+export function cookbookCategoryMeta(category: string): CategoryMeta {
+  return COOKBOOK_CATEGORY_META[category] ?? COOKBOOK_CATEGORY_META.otro;
+}
